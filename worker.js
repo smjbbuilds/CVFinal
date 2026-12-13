@@ -59,16 +59,29 @@ function countObjects({ width, height, pixels, settings }) {
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
     cv.GaussianBlur(gray, gray, new cv.Size(5, 5), 0);
 
-    // 2. Decide which side is background (auto = compare border brightness to the whole image)
+    // 2. Decide which side is background. Items are the minority of pixels, so the median
+    //    brightness is the background: if it's brighter than the Otsu cut-off, the surface is light.
+    const tmp = track(new cv.Mat());
+    const otsuT = cv.threshold(gray, tmp, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
     let lightBackground = settings.background === 'light';
-    if (settings.background === 'auto') {
-      lightBackground = borderMean(gray) > cv.mean(gray)[0];
-    }
+    if (settings.background === 'auto') lightBackground = median(gray) > otsuT;
 
-    // 3. Otsu threshold -> items white, background black
+    // 3. Flatten uneven lighting: estimate the empty surface with a large morphological
+    //    closing (light surface) or opening (dark surface) on a quarter-size copy, then
+    //    subtract it. Items become bright on black, whatever the lighting did.
+    const small = track(new cv.Mat());
+    cv.resize(gray, small, new cv.Size(Math.max(1, width >> 2), Math.max(1, height >> 2)), 0, 0, cv.INTER_AREA);
+    const bigKernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(31, 31)));
+    cv.morphologyEx(small, small, lightBackground ? cv.MORPH_CLOSE : cv.MORPH_OPEN, bigKernel);
+    cv.GaussianBlur(small, small, new cv.Size(0, 0), 3);
+    const surface = track(new cv.Mat());
+    cv.resize(small, surface, new cv.Size(width, height), 0, 0, cv.INTER_LINEAR);
+    const flat = track(new cv.Mat());
+    if (lightBackground) cv.subtract(surface, gray, flat); else cv.subtract(gray, surface, flat);
+
+    // Otsu threshold on the flattened image -> items white, background black
     const bw = track(new cv.Mat());
-    cv.threshold(gray, bw, 0, 255,
-      (lightBackground ? cv.THRESH_BINARY_INV : cv.THRESH_BINARY) + cv.THRESH_OTSU);
+    cv.threshold(flat, bw, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
 
     // 4. Opening removes specks; then fill holes (washers, rings) via external contours
     const kernel = track(cv.getStructuringElement(cv.MORPH_ELLIPSE, new cv.Size(3, 3)));
@@ -87,11 +100,16 @@ function countObjects({ width, height, pixels, settings }) {
       cv.dilate(filled, sureBg, kernel, new cv.Point(-1, -1), 3);
       const dist = track(new cv.Mat());
       cv.distanceTransform(filled, dist, cv.DIST_L2, 5);
-      const maxDist = cv.minMaxLoc(dist).maxVal;
-      const sureFg32 = track(new cv.Mat());
-      cv.threshold(dist, sureFg32, settings.separation * maxDist, 255, cv.THRESH_BINARY);
-      const sureFg = track(new cv.Mat());
-      sureFg32.convertTo(sureFg, cv.CV_8U);
+      // Per-object seeds: each blob is cut at a fraction of ITS OWN peak distance, so small
+      // items next to big ones still get a seed (a single global peak would erase them).
+      const blobs = track(new cv.Mat());
+      const nBlobs = cv.connectedComponents(filled, blobs);
+      const peak = new Float32Array(nBlobs);
+      const bd = blobs.data32S, dd = dist.data32F;
+      for (let i = 0; i < bd.length; i++) if (dd[i] > peak[bd[i]]) peak[bd[i]] = dd[i];
+      const sureFg = track(cv.Mat.zeros(height, width, cv.CV_8UC1));
+      const fd = sureFg.data;
+      for (let i = 0; i < bd.length; i++) if (bd[i] > 0 && dd[i] > settings.separation * peak[bd[i]]) fd[i] = 255;
       const unknown = track(new cv.Mat());
       cv.subtract(sureBg, sureFg, unknown);
       const markers = track(new cv.Mat());
@@ -177,10 +195,10 @@ function countObjects({ width, height, pixels, settings }) {
   }
 }
 
-function borderMean(gray) {
-  const d = gray.data, w = gray.cols, h = gray.rows;
-  let s = 0, c = 0;
-  for (let x = 0; x < w; x++) { s += d[x] + d[(h - 1) * w + x]; c += 2; }
-  for (let y = 0; y < h; y++) { s += d[y * w] + d[y * w + w - 1]; c += 2; }
-  return s / c;
+function median(gray) {
+  const hist = new Uint32Array(256), d = gray.data;
+  for (let i = 0; i < d.length; i++) hist[d[i]]++;
+  let acc = 0;
+  for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= d.length / 2) return v; }
+  return 255;
 }
