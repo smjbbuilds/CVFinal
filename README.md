@@ -2,7 +2,8 @@
 
 Count It is a browser app that counts items in a photo: parts on a workbench, stock in a bin, tablets on a tray. It splits items that touch, numbers each one, and saves every count with a thumbnail so you can look back at it later.
 
-**Live app:** _added after deploy_
+**Live app:** https://count-it-cv.netlify.app
+**Repo:** https://github.com/smjbbuilds/CVFinal
 
 Built for CAI 2840 Computer Vision (Miami Dade College) as the final project.
 

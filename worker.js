@@ -8,7 +8,8 @@ let ready = false;
 
 function announceReady() {
   ready = true;
-  postMessage({ type: 'ready', version: cv.getBuildInformation().split('\n')[1].trim() });
+  const m = cv.getBuildInformation().match(/OpenCV\s+(\d+\.\d+\.\d+)/);
+  postMessage({ type: 'ready', version: 'OpenCV ' + (m ? m[1] : '4.x') + ' (WebAssembly)' });
 }
 
 try {
