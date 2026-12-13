@@ -64,7 +64,7 @@ function countObjects({ width, height, pixels, settings }) {
     const tmp = track(new cv.Mat());
     const otsuT = cv.threshold(gray, tmp, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
     let lightBackground = settings.background === 'light';
-    if (settings.background === 'auto') lightBackground = median(gray) > otsuT;
+    if (settings.background === 'auto') lightBackground = medianBrightness(gray) > otsuT;
 
     // 3. Flatten uneven lighting: estimate the empty surface with a large morphological
     //    closing (light surface) or opening (dark surface) on a quarter-size copy, then
@@ -195,7 +195,7 @@ function countObjects({ width, height, pixels, settings }) {
   }
 }
 
-function median(gray) {
+function medianBrightness(gray) {
   const hist = new Uint32Array(256), d = gray.data;
   for (let i = 0; i < d.length; i++) hist[d[i]]++;
   let acc = 0;
