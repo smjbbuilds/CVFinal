@@ -1,0 +1,142 @@
+[
+ {
+  "file": "01-washers-separate.jpg",
+  "description": "Brass washers, none touching, light bench",
+  "true_count": 18,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "02-washers-touching.jpg",
+  "description": "Brass washers in touching clusters",
+  "true_count": 26,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "03-washers-many.jpg",
+  "description": "40 small washers, many touching",
+  "true_count": 40,
+  "difficulty": "hard",
+  "split": 0.5
+ },
+ {
+  "file": "04-washers-few.jpg",
+  "description": "5 washers, plenty of space",
+  "true_count": 5,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "05-washers-dim-corner.jpg",
+  "description": "Washers with strong light falloff",
+  "true_count": 20,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "06-washers-noisy.jpg",
+  "description": "Washers with heavy sensor noise",
+  "true_count": 20,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "07-coins-dark-separate.jpg",
+  "description": "Silver coins on a dark tray, separated",
+  "true_count": 22,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "08-coins-dark-touching.jpg",
+  "description": "Silver coins on a dark tray, touching",
+  "true_count": 28,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "09-coins-dark-many.jpg",
+  "description": "45 small coins on a dark tray",
+  "true_count": 45,
+  "difficulty": "hard",
+  "split": 0.5
+ },
+ {
+  "file": "10-tablets-separate.jpg",
+  "description": "White tablets, separated",
+  "true_count": 24,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "11-tablets-touching.jpg",
+  "description": "White tablets, touching and overlapping",
+  "true_count": 34,
+  "difficulty": "hard",
+  "split": 0.7
+ },
+ {
+  "file": "12-tablets-few.jpg",
+  "description": "6 white tablets",
+  "true_count": 6,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "13-boxes-separate.jpg",
+  "description": "Small product boxes, rotated, separated",
+  "true_count": 14,
+  "difficulty": "easy",
+  "split": 0.5
+ },
+ {
+  "file": "14-boxes-rotated.jpg",
+  "description": "Product boxes, 18 at random angles",
+  "true_count": 18,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "15-screws.jpg",
+  "description": "Long thin screws at random angles",
+  "true_count": 16,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "16-mixed-sizes.jpg",
+  "description": "Mixed sizes: large washers and small beads",
+  "true_count": 24,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "17-mixed-touching.jpg",
+  "description": "Mixed sizes, clustered",
+  "true_count": 30,
+  "difficulty": "hard",
+  "split": 0.5
+ },
+ {
+  "file": "18-washers-blue.jpg",
+  "description": "Blue-tinted washers on white",
+  "true_count": 20,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "19-coins-copper.jpg",
+  "description": "Copper coins on dark tray, some touching",
+  "true_count": 25,
+  "difficulty": "medium",
+  "split": 0.5
+ },
+ {
+  "file": "20-washers-dense.jpg",
+  "description": "Dense pile: 35 washers mostly touching",
+  "true_count": 35,
+  "difficulty": "hard",
+  "split": 0.5
+ }
+]

@@ -12,6 +12,7 @@
     <nav>
       <a href="index.html">App</a>
       <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a href="test.html">Test set</a>
       <a href="resources.html">Resources</a>
     </nav>
   </header>
@@ -38,6 +39,18 @@
       <li><strong>Draw.</strong> Each item is tinted, borders are drawn in white, and a number is placed at its centre with
         <code>cv.circle</code> and <code>cv.putText</code>.</li>
     </ol>
+
+
+    <h2>Techniques used, by group</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:0.95rem">
+      <tr><th align="left">Group</th><th align="left">Technique</th><th align="left">OpenCV.js call</th></tr>
+      <tr><td>Filtering</td><td>Gaussian blur</td><td><code>cv.GaussianBlur</code></td></tr>
+      <tr><td>Segmentation</td><td>Otsu thresholding</td><td><code>cv.threshold(… THRESH_OTSU)</code></td></tr>
+      <tr><td>Segmentation</td><td>Distance transform + watershed</td><td><code>cv.distanceTransform</code>, <code>cv.watershed</code></td></tr>
+      <tr><td>Morphology</td><td>Opening, dilation</td><td><code>cv.morphologyEx</code>, <code>cv.dilate</code></td></tr>
+      <tr><td>Shape analysis</td><td>Contours, connected components, centroids</td><td><code>cv.findContours</code>, <code>cv.connectedComponents</code></td></tr>
+    </table>
+    <p>That's seven techniques from four groups. The <a href="test.html">test set page</a> measures how well they work together on 20 images with known counts.</p>
 
     <h2>Why it never freezes: WebAssembly in a Web Worker</h2>
     <p>OpenCV is written in C++. <code>opencv.js</code> is that library compiled to WebAssembly, so it runs at near-native speed in the

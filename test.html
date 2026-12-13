@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test set — Count It</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; font-size: 0.92rem; }
+    th, td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+    th { background: #f7f5ef; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    td img { width: 120px; border-radius: 6px; display: block; }
+    td.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .ok { color: #0f766e; font-weight: 700; } .off { color: #b42318; font-weight: 700; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.8rem; margin: 1rem 0; }
+    .summary div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.8rem; }
+    .summary b { display: block; font-size: 1.8rem; letter-spacing: -0.03em; }
+    .summary span { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Count<span>It</span></a>
+    <nav>
+      <a href="index.html">App</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="test.html" aria-current="page">Test set</a>
+      <a href="resources.html">Resources</a>
+    </nav>
+  </header>
+  <main>
+    <h1>20-image test set</h1>
+    <p class="lede">Each image has a known number of items. Press Run to send all 20 through the same OpenCV.js worker the app uses,
+      with default settings (split strength 0.50) and with the image's recommended split strength, and compare the counts to the true numbers.</p>
+    <div id="status" data-kind="loading">Loading OpenCV.js…</div>
+    <p><button id="run" class="primary" disabled>Run all 20</button></p>
+    <div class="summary" id="summary" hidden></div>
+    <table>
+      <thead><tr><th>#</th><th>Image</th><th>Scene</th><th>Difficulty</th><th class="num">True</th><th class="num">Default (0.50)</th><th class="num">Tuned</th><th class="num">ms</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </main>
+  <footer>Count It · <a href="index.html">Back to the app</a></footer>
+  <script>
+    const statusEl = document.getElementById('status');
+    const setStatus = (t, k) => { statusEl.textContent = t; statusEl.dataset.kind = k; };
+    const worker = new Worker('worker.js');
+    let resolveJob = null;
+    worker.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === 'ready') { setStatus('OpenCV.js ready — ' + m.version, 'ok'); document.getElementById('run').disabled = false; }
+      else if (m.type === 'result' || m.type === 'error') { const r = resolveJob; resolveJob = null; r && r(m); }
+    };
+    function count(imageData, separation) {
+      return new Promise((resolve) => {
+        resolveJob = resolve;
+        const copy = new Uint8ClampedArray(imageData.data);
+        worker.postMessage({ type: 'count', width: imageData.width, height: imageData.height, pixels: copy.buffer,
+          settings: { separate: true, separation, minFraction: 0.15, minArea: 20, background: 'auto' } }, [copy.buffer]);
+      });
+    }
+    function load(src) {
+      return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+    }
+    const cls = (got, truth) => got === truth ? 'ok' : 'off';
+    let manifest = [];
+    fetch('test-set/manifest.json').then((r) => r.json()).then((m) => {
+      manifest = m;
+      document.getElementById('rows').innerHTML = m.map((t, i) => `<tr id="r${i}"><td>${i + 1}</td>
+        <td><img src="test-set/${t.file}" alt="${t.description}"></td><td>${t.description}</td><td>${t.difficulty}</td>
+        <td class="num">${t.true_count}</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`).join('');
+    });
+    document.getElementById('run').onclick = async () => {
+      document.getElementById('run').disabled = true;
+      const canvas = document.createElement('canvas'); const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const results = [];
+      for (let i = 0; i < manifest.length; i++) {
+        const t = manifest[i];
+        setStatus(`Counting ${i + 1} of ${manifest.length}: ${t.file}`, 'loading');
+        const img = await load('test-set/' + t.file);
+        canvas.width = img.naturalWidth; canvas.height = img.naturalHeight; ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const a = await count(data, 0.5);
+        const b = t.split === 0.5 ? a : await count(data, t.split);
+        results.push({ truth: t.true_count, def: a.count, tuned: b.count, ms: a.ms });
+        const cells = document.querySelectorAll(`#r${i} td`);
+        cells[5].innerHTML = `<span class="${cls(a.count, t.true_count)}">${a.count}</span>`;
+        cells[6].innerHTML = `<span class="${cls(b.count, t.true_count)}">${b.count}</span>${t.split !== 0.5 ? ` <small>(${t.split})</small>` : ''}`;
+        cells[7].textContent = a.ms;
+      }
+      const exact = (k) => results.filter((r) => r[k] === r.truth).length;
+      const mape = (k) => (100 * results.reduce((s, r) => s + Math.abs(r[k] - r.truth) / r.truth, 0) / results.length).toFixed(1);
+      const totalTrue = results.reduce((s, r) => s + r.truth, 0), totalGot = results.reduce((s, r) => s + r.tuned, 0);
+      const avgMs = Math.round(results.reduce((s, r) => s + r.ms, 0) / results.length);
+      const sum = document.getElementById('summary'); sum.hidden = false;
+      sum.innerHTML = `<div><b>${exact('def')}/20</b><span>exact, default settings</span></div>
+        <div><b>${exact('tuned')}/20</b><span>exact, tuned split strength</span></div>
+        <div><b>${mape('tuned')}%</b><span>mean absolute count error (tuned)</span></div>
+        <div><b>${totalGot}/${totalTrue}</b><span>items found across all 20</span></div>
+        <div><b>${avgMs} ms</b><span>average time per image</span></div>`;
+      window.testResults = results;
+      setStatus('Done. Green = exact match, red = off.', 'ok');
+      document.getElementById('run').disabled = false;
+    };
+  </script>
+</body>
+</html>
