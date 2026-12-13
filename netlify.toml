@@ -1,0 +1,24 @@
+# Static site: no build step. Netlify serves the repository root.
+[build]
+  publish = "."
+  command = ""
+
+# Serve any local .wasm with the right type so browsers can stream-compile it.
+# (Count It loads opencv.js from docs.opencv.org; this keeps a self-hosted copy working too.)
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# The worker and app code change between deploys, so always revalidate them.
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

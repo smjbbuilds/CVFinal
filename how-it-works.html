@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works — Count It</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Count<span>It</span></a>
+    <nav>
+      <a href="index.html">App</a>
+      <a href="how-it-works.html" aria-current="page">How it works</a>
+      <a href="resources.html">Resources</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>How it works</h1>
+    <p class="lede">Counting by hand is slow and easy to get wrong. Count It turns a photo into a number using classic computer vision,
+      all inside the browser.</p>
+
+    <h2>The pipeline</h2>
+    <ol class="steps">
+      <li><strong>Shrink and grayscale.</strong> The photo is scaled so its longest side is at most 1200 px, then converted with
+        <code>cv.cvtColor</code> and smoothed with <code>cv.GaussianBlur</code> (5×5) so surface texture doesn't look like items.</li>
+      <li><strong>Find the background.</strong> The app compares the brightness of the image border to the whole image. If the
+        border is brighter, the surface is light and the items are dark.</li>
+      <li><strong>Threshold.</strong> <code>cv.threshold</code> with <code>THRESH_OTSU</code> picks the cut-off automatically and makes items white
+        and the background black (<code>THRESH_BINARY_INV</code> on light surfaces).</li>
+      <li><strong>Clean up.</strong> A morphological opening (<code>cv.morphologyEx</code>, <code>MORPH_OPEN</code>) removes specks. External contours
+        (<code>cv.findContours</code> with <code>RETR_EXTERNAL</code>) are drawn filled, which closes holes such as the centre of a washer.</li>
+      <li><strong>Split touching items (watershed).</strong> <code>cv.distanceTransform</code> measures how far each pixel is from the edge.
+        Peaks above the "split strength" (a fraction of the largest distance) become seeds via <code>cv.connectedComponents</code>.
+        <code>cv.watershed</code> grows the seeds until they meet, drawing a border between items that touch.</li>
+      <li><strong>Measure and filter.</strong> One pass over the labels collects each item's area and centre. Anything smaller than the
+        "ignore specks" percentage of the median item is dropped.</li>
+      <li><strong>Draw.</strong> Each item is tinted, borders are drawn in white, and a number is placed at its centre with
+        <code>cv.circle</code> and <code>cv.putText</code>.</li>
+    </ol>
+
+    <h2>Why it never freezes: WebAssembly in a Web Worker</h2>
+    <p>OpenCV is written in C++. <code>opencv.js</code> is that library compiled to WebAssembly, so it runs at near-native speed in the
+      browser. It is loaded <strong>once</strong>, inside a dedicated Web Worker (<code>worker.js</code>) with <code>importScripts</code>.
+      The page sends the photo's pixels to the worker with <code>postMessage</code>, transferring the buffer instead of copying it, and gets the
+      counted image back. The page stays responsive while the work happens.</p>
+    <p>WebAssembly memory is not garbage collected, so every <code>cv.Mat</code> and <code>cv.MatVector</code> the worker creates is tracked and
+      deleted in a <code>finally</code> block, even if processing fails.</p>
+
+    <h2>Why saved counts survive a refresh: IndexedDB</h2>
+    <p>When you press <em>Save</em>, the app stores the name, count, settings and a JPEG thumbnail (as a Blob) in an IndexedDB database
+      called <code>count-it</code>. The saved list is read back on every page load, newest first, using an index on the
+      <code>createdAt</code> field. <em>Delete</em> removes one record. <em>Reset app data</em> deletes the whole database. You'll be asked to
+      click twice so it can't happen by accident.</p>
+
+    <h2>Tips for good counts</h2>
+    <ul>
+      <li>Shoot straight down on a plain surface that contrasts with the items.</li>
+      <li>Even lighting matters more than resolution. Avoid hard shadows.</li>
+      <li>If two touching items are counted as one, raise the split strength. If one item is split in two, lower it.</li>
+      <li>Use the <em>Mask</em> view to see exactly what the app thinks is an item.</li>
+    </ul>
+
+    <h2>Where it's useful</h2>
+    <p>Spot-checking inventory bins, counting parts before a job, checking a tray of product against an order, and
+      recording a dated photo of each count for an audit trail.</p>
+  </main>
+  <footer>Count It · <a href="index.html">Back to the app</a></footer>
+</body>
+</html>

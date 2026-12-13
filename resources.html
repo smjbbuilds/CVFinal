@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resources — Count It</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site">
+    <a class="brand" href="index.html">Count<span>It</span></a>
+    <nav>
+      <a href="index.html">App</a>
+      <a href="how-it-works.html">How it works</a>
+      <a href="resources.html" aria-current="page">Resources</a>
+    </nav>
+  </header>
+  <main class="prose">
+    <h1>Resources</h1>
+    <p class="lede">The documentation this app was built from.</p>
+
+    <h2>OpenCV.js</h2>
+    <ul class="reslist">
+      <li><a href="https://docs.opencv.org/4.x/d5/d10/tutorial_js_root.html">OpenCV.js Tutorials (index)</a></li>
+      <li><a href="https://docs.opencv.org/4.x/d0/d84/tutorial_js_usage.html">Using OpenCV.js</a>: loading, <code>imread</code>/<code>imshow</code>, and deleting Mats</li>
+      <li><a href="https://docs.opencv.org/4.x/d7/dd0/tutorial_js_thresholding.html">Image Thresholding</a>: <code>threshold</code>, Otsu, <code>adaptiveThreshold</code></li>
+      <li><a href="https://docs.opencv.org/4.x/d4/d76/tutorial_js_morphological_ops.html">Morphological Transformations</a>: opening and closing</li>
+      <li><a href="https://docs.opencv.org/4.x/d5/daa/tutorial_js_contours_begin.html">Contours: Getting Started</a>: <code>findContours</code>, <code>drawContours</code></li>
+      <li><a href="https://docs.opencv.org/4.x/d7/d1c/tutorial_js_watershed.html">Image Segmentation with Watershed Algorithm</a></li>
+      <li><a href="https://docs.opencv.org/4.x/d4/da1/tutorial_js_setup.html">Build OpenCV.js</a>: how C++ becomes WebAssembly with Emscripten</li>
+    </ul>
+
+    <h2>WebAssembly and Web Workers</h2>
+    <ul class="reslist">
+      <li><a href="https://developer.mozilla.org/en-US/docs/WebAssembly/Guides/Concepts">WebAssembly concepts</a> (MDN)</li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers">Using Web Workers</a> (MDN): <code>importScripts</code>, <code>postMessage</code>, transferables</li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Transferable_objects">Transferable objects</a> (MDN)</li>
+    </ul>
+
+    <h2>IndexedDB and storage</h2>
+    <ul class="reslist">
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB">Using IndexedDB</a> (MDN)</li>
+      <li><a href="https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria">Storage quotas and eviction</a> (MDN)</li>
+      <li><a href="https://developer.chrome.com/docs/devtools/storage/indexeddb">View and change IndexedDB data</a> (Chrome DevTools)</li>
+    </ul>
+
+    <h2>Hosting</h2>
+    <ul class="reslist">
+      <li><a href="https://docs.netlify.com/manage/routing/headers/">Custom headers on Netlify</a></li>
+      <li><a href="https://docs.netlify.com/build/configure-builds/file-based-configuration/">File-based configuration (netlify.toml)</a></li>
+    </ul>
+
+    <h2>Built with an agent team</h2>
+    <ul class="reslist">
+      <li><a href="https://code.claude.com/docs/en/sub-agents">Claude Code subagents</a>: the <code>.claude/agents</code> format used in this repo</li>
+      <li><a href="https://code.claude.com/docs/en/skills">Claude Code skills</a>: the <code>.claude/skills</code> format</li>
+    </ul>
+  </main>
+  <footer>Count It · <a href="index.html">Back to the app</a></footer>
+</body>
+</html>
