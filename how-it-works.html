@@ -25,14 +25,16 @@
     <ol class="steps">
       <li><strong>Shrink and grayscale.</strong> The photo is scaled so its longest side is at most 1200 px, then converted with
         <code>cv.cvtColor</code> and smoothed with <code>cv.GaussianBlur</code> (5×5) so surface texture doesn't look like items.</li>
-      <li><strong>Find the background.</strong> The app compares the brightness of the image border to the whole image. If the
-        border is brighter, the surface is light and the items are dark.</li>
-      <li><strong>Threshold.</strong> <code>cv.threshold</code> with <code>THRESH_OTSU</code> picks the cut-off automatically and makes items white
-        and the background black (<code>THRESH_BINARY_INV</code> on light surfaces).</li>
+      <li><strong>Find the background.</strong> Items cover fewer pixels than the surface, so the median brightness is the surface. If it's
+        brighter than the Otsu cut-off, the surface is light and the items are dark.</li>
+      <li><strong>Flatten the lighting.</strong> On a quarter-size copy, a large morphological closing (or opening on dark surfaces) wipes out the
+        items and leaves an estimate of the empty surface. Subtracting it removes shadows and dim corners.</li>
+      <li><strong>Threshold.</strong> <code>cv.threshold</code> with <code>THRESH_OTSU</code> picks the cut-off on the flattened image, so items are
+        white and the background is black.</li>
       <li><strong>Clean up.</strong> A morphological opening (<code>cv.morphologyEx</code>, <code>MORPH_OPEN</code>) removes specks. External contours
         (<code>cv.findContours</code> with <code>RETR_EXTERNAL</code>) are drawn filled, which closes holes such as the centre of a washer.</li>
       <li><strong>Split touching items (watershed).</strong> <code>cv.distanceTransform</code> measures how far each pixel is from the edge.
-        Peaks above the "split strength" (a fraction of the largest distance) become seeds via <code>cv.connectedComponents</code>.
+        Each blob's core, above the "split strength" fraction of <em>that blob's</em> peak distance, becomes a seed via <code>cv.connectedComponents</code>.
         <code>cv.watershed</code> grows the seeds until they meet, drawing a border between items that touch.</li>
       <li><strong>Measure and filter.</strong> One pass over the labels collects each item's area and centre. Anything smaller than the
         "ignore specks" percentage of the median item is dropped.</li>
@@ -47,10 +49,10 @@
       <tr><td>Filtering</td><td>Gaussian blur</td><td><code>cv.GaussianBlur</code></td></tr>
       <tr><td>Segmentation</td><td>Otsu thresholding</td><td><code>cv.threshold(… THRESH_OTSU)</code></td></tr>
       <tr><td>Segmentation</td><td>Distance transform + watershed</td><td><code>cv.distanceTransform</code>, <code>cv.watershed</code></td></tr>
-      <tr><td>Morphology</td><td>Opening, dilation</td><td><code>cv.morphologyEx</code>, <code>cv.dilate</code></td></tr>
+      <tr><td>Morphology</td><td>Surface estimate (large closing/opening), opening, dilation</td><td><code>cv.morphologyEx</code>, <code>cv.dilate</code></td></tr>
       <tr><td>Shape analysis</td><td>Contours, connected components, centroids</td><td><code>cv.findContours</code>, <code>cv.connectedComponents</code></td></tr>
     </table>
-    <p>That's seven techniques from four groups. The <a href="test.html">test set page</a> measures how well they work together on 20 images with known counts.</p>
+    <p>That's seven techniques from four groups. On the test set they count 13 of 20 images exactly and find 455 of 470 items. The <a href="test.html">test set page</a> measures how well they work together on 20 images with known counts.</p>
 
     <h2>Why it never freezes: WebAssembly in a Web Worker</h2>
     <p>OpenCV is written in C++. <code>opencv.js</code> is that library compiled to WebAssembly, so it runs at near-native speed in the

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Count It — Final Project Paper</title>
+<style>
+@page { size: Letter; margin: 0.7in 0.75in; }
+body { font-family: "Georgia", "Times New Roman", serif; font-size: 11pt; line-height: 1.32; color: #111; margin: 0; }
+h1 { font-family: Helvetica, Arial, sans-serif; font-size: 16pt; margin: 0 0 2pt; letter-spacing: -0.01em; }
+.byline { font-family: Helvetica, Arial, sans-serif; font-size: 9.5pt; color: #444; margin-bottom: 8pt; }
+h2 { font-family: Helvetica, Arial, sans-serif; font-size: 11.5pt; margin: 9pt 0 3pt; }
+p { margin: 0 0 5pt; text-align: justify; }
+.abstract { border-left: 3px solid #0f766e; padding-left: 8pt; font-size: 10.5pt; }
+table { border-collapse: collapse; width: 100%; font-size: 9.5pt; font-family: Helvetica, Arial, sans-serif; margin: 3pt 0 6pt; }
+th, td { border-bottom: 1px solid #ccc; padding: 2pt 4pt; text-align: left; }
+th { background: #f1efe8; }
+td.n { text-align: right; }
+figure { margin: 4pt 0 6pt; }
+figure img { width: 72%; display:block; margin:0 auto; }
+figcaption { font-size: 9pt; color: #333; font-family: Helvetica, Arial, sans-serif; }
+code { font-size: 9.5pt; }
+ul { margin: 0 0 5pt 16pt; padding: 0; } li { margin-bottom: 1pt; }
+.refs { font-size: 9pt; }
+</style></head><body>
+<h1>Count It: Counting Items in a Photo with OpenCV.js in the Browser</h1>
+<div class="byline">Sadé Bobb · CAI 2840C Intro to Computer Vision · Miami Dade College · Dr. Ernesto Lee · December 2026<br>
+App: count-it-cv.netlify.app · Code: github.com/smjbbuilds/CVFinal</div>
+
+<p class="abstract"><b>Abstract.</b> Small businesses still count stock by hand: parts in a bin, product on a shelf, pills on a tray. Count It is a
+browser app that counts items in a photo using classic computer vision. It runs entirely on the user's device: OpenCV compiled to WebAssembly
+does the work in a Web Worker, and results are saved in IndexedDB. On a 20-image test set with 470 items, the final pipeline counted 13 images
+exactly and found 455 of 470 items (2.3% mean count error) in about 25 ms per image. The first version scored 8 of 20 and 34% error.</p>
+
+<h2>1. Problem and use case</h2>
+<p>Manual counting is slow and error-prone, and cloud vision services send photos off the device and charge per call. The goal: count from a
+phone photo in under a second, keep photos private, and keep a dated record of each count. Typical scenes are washers, coins, tablets, boxes or
+screws on a plain surface, often touching and unevenly lit.</p>
+
+<h2>2. Method</h2>
+<p>The pipeline uses seven techniques from four groups (Table 1). Each step is one or two OpenCV.js calls.</p>
+<table><tr><th>Group</th><th>Technique</th><th>Role in the pipeline</th></tr>
+<tr><td>Filtering</td><td>Gaussian blur (5×5)</td><td>Suppress surface texture and sensor noise</td></tr>
+<tr><td>Morphology</td><td>Large closing/opening on a ¼-size copy</td><td>Estimate the empty surface, then subtract it to flatten lighting</td></tr>
+<tr><td>Segmentation</td><td>Otsu threshold</td><td>Choose the item/background cut automatically</td></tr>
+<tr><td>Morphology</td><td>Opening (3×3, 2 iterations)</td><td>Remove specks</td></tr>
+<tr><td>Shape analysis</td><td>External contours, filled</td><td>Close holes (washers, rings) so each item is one solid blob</td></tr>
+<tr><td>Segmentation</td><td>Distance transform + watershed</td><td>Split touching items; seeds are each blob's core above a fraction of its own peak distance</td></tr>
+<tr><td>Shape analysis</td><td>Connected components, area, centroid</td><td>Measure each item, drop specks smaller than 15% of the median item, number the rest</td></tr></table>
+<p><b>Background side.</b> Items are a minority of pixels, so the median brightness belongs to the surface. If the median is above the Otsu
+cut-off the surface is light and the items are dark, otherwise the reverse. The user can override this.</p>
+
+<figure><img src="img/pipeline.jpg"><figcaption><b>Figure 1.</b> Pipeline on a test image with a dim corner. Plain Otsu (2a) treats the dark corner as an item. Subtracting the estimated
+surface (2b) fixes that (3). Distance peaks (4) seed the watershed (5): 19 of 20.</figcaption></figure>
+
+<h2>3. System design</h2>
+<p><b>WebAssembly in a worker.</b> <code>opencv.js</code> (OpenCV 4.10 compiled to WebAssembly) is loaded once inside a dedicated Web Worker with
+<code>importScripts</code>. The page sends pixels to the worker as a transferable buffer and gets the annotated image back, so the interface never
+freezes. WebAssembly memory is not garbage-collected, so every <code>cv.Mat</code> is tracked and deleted in a <code>finally</code> block.
+<b>Storage.</b> Saved counts (name, count, settings and a JPEG thumbnail stored as a Blob) live in an IndexedDB database, persist across
+refreshes, and can be wiped with a two-click "Reset app data". <b>Hosting.</b> The site is static on Netlify and redeploys on every push to GitHub.
+<b>Build process.</b> The repository defines an agent team in <code>.claude/agents</code> (orchestrator, OpenCV.js, WebAssembly, IndexedDB, UI and QA
+experts) with skills, per-agent knowledge folders and a handoff log.</p>
+
+<h2>4. Evaluation</h2>
+<p><b>Test set.</b> Twenty 960×720 images with known counts (5 to 45 items, 470 in total) cover light and dark surfaces, touching clusters, heavy noise,
+strong light falloff, rotated boxes, thin screws, overlapping tablets and mixed sizes (6 easy, 9 medium, 5 hard). The images
+are synthetic renders with shading, shadows and noise, so every count is known exactly. The <i>Test set</i> page runs all 20 through the same
+worker as the app.</p>
+<table><tr><th>Version</th><th class="n">Exact (of 20)</th><th class="n">Items found</th><th class="n">Mean count error</th><th class="n">ms / image</th></tr>
+<tr><td>v1: global Otsu, border-based background test, one global watershed cut</td><td class="n">8</td><td class="n">344 / 470</td><td class="n">33.8%</td><td class="n">115</td></tr>
+<tr><td>v2: + median background test, flattened lighting, per-blob seeds</td><td class="n">12</td><td class="n">449 / 470</td><td class="n">3.3%</td><td class="n">27</td></tr>
+<tr><td><b>v3: + surface kernel scaled to photo (final)</b></td><td class="n"><b>13</b></td><td class="n"><b>455 / 470</b></td><td class="n"><b>2.3%</b></td><td class="n"><b>25</b></td></tr></table>
+<p><b>What changed the numbers.</b> v1 counted <i>one</i> item on six images. With few items or a light falloff, the image border was darker than the
+average, so v1 guessed the background side wrong and the whole surface became one blob. Testing the median instead of the border fixed the
+guess, and flattening the lighting stopped dark corners from turning into items. Cutting each blob at a fraction of <i>its own</i> peak
+distance (instead of the whole image's peak) recovered small items sitting next to large ones. Scaling the surface-estimate kernel to the
+photo kept large clusters from being mistaken for background. v3 is also four times faster than v1.</p>
+<p><b>Remaining errors.</b> All seven misses are under-counts. Four are off by one (dim corner, separated tablets, the two mixed-size scenes). The large misses are dense piles: 40 small washers (36 found), 35 mostly-touching washers (29) and overlapping
+tablets (30 at the default setting, 33 with split strength 0.7). When items overlap rather than touch, their distance peaks merge and watershed
+gets one seed for two items. The split-strength slider is the user's control for this.</p>
+
+<h2>5. Limitations and next steps</h2>
+<p>The test images are synthetic; a set of real phone photos with hand counts is the next step. Heavily overlapping items need a learned
+detector (for example a small YOLO model exported to ONNX and run in WebAssembly), with this pipeline kept as the fast first pass.
+Exporting saved counts as CSV would connect it to inventory systems.</p>
+
+<p class="refs"><b>References.</b> OpenCV.js tutorials: thresholding, morphology, contours, watershed (docs.opencv.org/4.x/d5/d10/tutorial_js_root.html) ·
+MDN: Using Web Workers; Using IndexedDB; WebAssembly concepts (developer.mozilla.org) · Netlify docs: file-based configuration and headers
+(docs.netlify.com) · Claude Code subagents and skills (code.claude.com/docs).</p>
+</body></html>

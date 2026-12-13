@@ -13,12 +13,19 @@ How this project was built: one Claude session working through the roster in `do
 | 7 | 2026-12-13 | orchestrator (Marlow) | Netlify config, repo pushed to GitHub, Netlify linked to `main` as **count-it-cv**. | `netlify.toml`, `README.md` | Live at https://count-it-cv.netlify.app |
 | 8 | 2026-12-13 | qa-tester (Pike) | Release checklist on the live site in Chrome (results below). | — | **Pass** |
 
+| 9 | 2026-12-13 | orchestrator (Marlow) | Final Project scope added: 20-image test set, slides PDF, 2-page paper, at least 3 techniques from 2 groups. | — | Planned |
+| 10 | 2026-12-13 | opencv-js-expert (Ines) | Built a 20-image synthetic test set with exact counts. v1 scored 8/20 and counted "1" on six images. | `test-set/*`, `test.html` | Root cause: border-vs-mean background guess fails under vignetting |
+| 11 | 2026-12-13 | opencv-js-expert (Ines) | Median-based background test, lighting flattening, per-blob watershed seeds, scaled surface kernel. Prototyped in Python first, then ported. | `worker.js` | 13/20 exact, 455/470 items, 2.3% error |
+| 12 | 2026-12-13 | qa-tester (Pike) | Caught a `ReferenceError` (helper named `median` shadowed by a local const) on the live test page. Fixed by renaming to `medianBrightness`. | `worker.js` | Pass after fix |
+| 13 | 2026-12-13 | ui-designer (Wren) | Test set page, technique-groups table on How it works, slides and paper PDFs. | `test.html`, `how-it-works.html`, `presentation/*` | Done |
+
 ## QA results (live site, Chrome, 2026-12-13)
 | Check | Result | Evidence |
 |---|---|---|
 | OpenCV.js loads in worker | Pass | Status "OpenCV.js ready", OpenCV 4.10.0 |
-| Washers sample | Pass | 26 items, 228 ms first run, ~110 ms after |
-| Tablets sample | Pass | 34 items, 113 ms, 1 speck ignored |
+| Washers sample | Pass | 26 items, 43 ms (v3) |
+| Tablets sample | Pass (v1: 34) / near (v3: 33 at 0.7 on the matching test image) | v3 trades this one image for large gains elsewhere |
+| 20-image test set (v3) | 13/20 exact | 455/470 items, 2.3% mean error, 25 ms/image |
 | Slider re-counts | Pass | 20 slider changes in a row; correct final count; page stayed responsive |
 | Save → refresh → still listed | Pass | "tablets on tray · 34" listed after reload |
 | Reset app data (two clicks) | Pass | First click: "Click again to erase everything"; second: list empty |

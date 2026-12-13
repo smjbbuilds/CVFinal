@@ -10,12 +10,24 @@ Built for CAI 2840 Computer Vision (Miami Dade College) as the final project.
 ## What it uses
 | Requirement | Where |
 |---|---|
-| **OpenCV.js**: real computer vision | `worker.js` runs Otsu threshold → morphological opening → hole fill (contours) → distance transform → watershed → per-item measurement and drawing |
+| **OpenCV.js**: real computer vision | `worker.js` runs blur → lighting flattening (morphological surface estimate) → Otsu → opening → hole fill (contours) → distance transform → per-blob watershed seeds → measurement and drawing |
 | **WebAssembly in a Web Worker** | `worker.js` loads opencv.js (C++ compiled to Wasm) **once** with `importScripts`. Pixels are transferred in and out. Every `cv.Mat` is deleted in `finally`. |
 | **IndexedDB** | `db.js` stores saved counts (with JPEG Blob thumbnails), which persist across refreshes. **Reset app data** deletes the database. |
 | **Pages** | `index.html` (app), `how-it-works.html`, `resources.html` |
 | **Netlify** | `netlify.toml` (publish root, `.wasm` and `.js` headers) |
-| **Samples** | `samples/washers-on-workbench.jpg` (26 items), `samples/tablets-on-tray.jpg` (34 items) |
+| **Samples** | `samples/washers-on-workbench.jpg` (26 items), `samples/tablets-on-tray.jpg` (34 items), plus the 20-image `test-set/` |
+
+## Final Project deliverables
+| Item | Where |
+|---|---|
+| Live app | https://count-it-cv.netlify.app |
+| How it works page | https://count-it-cv.netlify.app/how-it-works.html |
+| 20-image test set with ground truth | [`test-set/`](test-set/) (`manifest.json` has the true counts), run live at https://count-it-cv.netlify.app/test.html |
+| Slides (PDF) | [`presentation/CountIt_Slides_SadeBobb.pdf`](presentation/CountIt_Slides_SadeBobb.pdf) |
+| Two-page paper (PDF) | [`presentation/CountIt_Paper_SadeBobb.pdf`](presentation/CountIt_Paper_SadeBobb.pdf) |
+| Techniques | 7 techniques from 4 groups: filtering (Gaussian blur), morphology (surface estimate, opening), segmentation (Otsu, distance transform + watershed), shape analysis (contours, connected components) |
+
+**Test set results (live, Chrome, Dec 13 2026):** 13/20 exact, 455/470 items found, 2.3% mean count error, 25 ms per image. The first version scored 8/20 with 33.8% error.
 
 ## Agent team
 The work is split across a Claude Code agent team in `.claude/agents/`:

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Count It — Final Project Slides</title>
+<style>
+@page { size: 13.333in 7.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Helvetica, Arial, sans-serif; color: #1d2327; }
+.s { width: 13.333in; height: 7.5in; padding: 0.6in 0.8in; page-break-after: always; position: relative; background: #f4f1ea; overflow: hidden; }
+.s:last-child { page-break-after: auto; }
+.dark { background: #1d2327; color: #f4f1ea; }
+h1 { font-size: 54pt; letter-spacing: -0.03em; margin: 0; line-height: 1.02; }
+h2 { font-size: 32pt; letter-spacing: -0.02em; margin: 0 0 0.3in; }
+p, li { font-size: 19pt; line-height: 1.38; }
+ul { margin: 0; padding-left: 0.35in; } li { margin-bottom: 0.08in; }
+.kicker { color: #0f766e; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; font-size: 13pt; margin-bottom: 0.15in; }
+.dark .kicker { color: #5eead4; }
+.accent { color: #0f766e; } .dark .accent { color: #5eead4; }
+.foot { position: absolute; bottom: 0.35in; left: 0.8in; right: 0.8in; font-size: 11pt; color: #6b7280; display: flex; justify-content: space-between; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5in; align-items: start; }
+img.shot { width: 100%; border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.15); }
+table { border-collapse: collapse; width: 100%; font-size: 16pt; }
+th, td { padding: 0.09in 0.12in; border-bottom: 1px solid #d9d4c7; text-align: left; }
+th { font-size: 12pt; text-transform: uppercase; letter-spacing: 0.06em; color: #5f6b73; }
+td.n, th.n { text-align: right; }
+.big { font-size: 80pt; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.3in; margin-top: 0.4in; }
+.stat { background: #fff; border: 1px solid #e2ddd2; border-radius: 14px; padding: 0.25in; }
+.stat b { display: block; font-size: 40pt; letter-spacing: -0.03em; }
+.stat span { font-size: 13pt; color: #5f6b73; }
+.flow { display: flex; gap: 0.12in; flex-wrap: wrap; margin-top: 0.2in; }
+.flow div { background: #fff; border: 1px solid #e2ddd2; border-radius: 10px; padding: 0.12in 0.18in; font-size: 15pt; }
+.flow div small { display: block; color: #5f6b73; font-size: 11pt; }
+code { font-size: 0.9em; background: rgba(0,0,0,0.06); padding: 0 0.06in; border-radius: 4px; }
+</style></head><body>
+
+<section class="s dark">
+  <div class="kicker">CAI 2840C · Final Project</div>
+  <h1>Count It</h1>
+  <p style="font-size:26pt;margin-top:0.2in;max-width:9in">Counting items in a photo with OpenCV.js, running privately in the browser</p>
+  <p style="margin-top:0.9in;font-size:16pt">Sadé Bobb · Intro to Computer Vision · Dr. Ernesto Lee · December 2026</p>
+  <p style="font-size:16pt"><span class="accent">count-it-cv.netlify.app</span> · github.com/smjbbuilds/CVFinal</p>
+</section>
+
+<section class="s">
+  <div class="kicker">The problem</div>
+  <h2>Counting stock by hand is slow and error-prone</h2>
+  <div class="cols">
+    <ul>
+      <li>Parts in a bin, product on a shelf, tablets on a tray</li>
+      <li>Cloud vision APIs send photos off-device and charge per call</li>
+      <li>A count with no photo leaves nothing to audit</li>
+    </ul>
+    <div>
+      <p><b>Goal:</b> snap a photo, get a count in under a second, keep the photo private, and save a dated record.</p>
+      <p class="accent"><b>Use case:</b> inventory spot-checks for small businesses.</p>
+    </div>
+  </div>
+  <div class="foot"><span>Count It</span><span>2</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Demo</div>
+  <h2>Photo in, numbered count out</h2>
+  <div class="cols" style="grid-template-columns:1.5fr 1fr">
+    <img class="shot" src="img/app-counted.jpg">
+    <ul style="font-size:17pt">
+      <li>Every item is tinted and numbered</li>
+      <li>Touching items are split (watershed)</li>
+      <li>Mask view shows what the app "sees"</li>
+      <li>Save a count with a name and thumbnail; it's still there after a refresh</li>
+      <li>26 washers in 43 ms</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Count It</span><span>3</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Method</div>
+  <h2>Seven techniques from four groups</h2>
+  <table>
+    <tr><th>Group</th><th>Technique</th><th>OpenCV.js</th></tr>
+    <tr><td>Filtering</td><td>Gaussian blur</td><td><code>GaussianBlur</code></td></tr>
+    <tr><td>Morphology</td><td>Surface estimate (large closing/opening), then subtract</td><td><code>morphologyEx</code>, <code>subtract</code></td></tr>
+    <tr><td>Segmentation</td><td>Otsu threshold</td><td><code>threshold(… OTSU)</code></td></tr>
+    <tr><td>Morphology</td><td>Opening to remove specks</td><td><code>morphologyEx(OPEN)</code></td></tr>
+    <tr><td>Shape analysis</td><td>Filled external contours (closes washer holes)</td><td><code>findContours</code>, <code>drawContours</code></td></tr>
+    <tr><td>Segmentation</td><td>Distance transform + watershed, per-blob seeds</td><td><code>distanceTransform</code>, <code>watershed</code></td></tr>
+    <tr><td>Shape analysis</td><td>Components, area, centroid, speck filter</td><td><code>connectedComponents</code></td></tr>
+  </table>
+  <div class="foot"><span>Count It</span><span>4</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Pipeline</div>
+  <h2>Why flattening the lighting matters</h2>
+  <img class="shot" src="img/pipeline.jpg" style="width:82%;display:block;margin:0 auto">
+  <div class="foot"><span>Plain Otsu turns the dim corner into an "item" (2a). Subtracting the estimated surface fixes it (3).</span><span>5</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Architecture</div>
+  <h2>WebAssembly in a worker, IndexedDB for memory</h2>
+  <div class="flow">
+    <div>Page<small>photo → canvas → pixels</small></div><div>→</div>
+    <div>postMessage<small>transferable buffer</small></div><div>→</div>
+    <div>Web Worker<small>opencv.js (C++ → Wasm), loaded once</small></div><div>→</div>
+    <div>Result<small>annotated image + count</small></div><div>→</div>
+    <div>IndexedDB<small>name, count, settings, thumbnail Blob</small></div>
+  </div>
+  <ul style="margin-top:0.45in">
+    <li>The UI never freezes: all <code>cv.*</code> work happens off the main thread</li>
+    <li>Every <code>cv.Mat</code> is deleted in <code>finally</code>, since Wasm memory isn't garbage-collected</li>
+    <li>Saved counts survive a refresh, and "Reset app data" deletes the database</li>
+    <li>Static site on Netlify that redeploys on every push to GitHub</li>
+  </ul>
+  <div class="foot"><span>Count It</span><span>6</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Evaluation</div>
+  <h2>A 20-image test set with known answers</h2>
+  <div class="cols" style="grid-template-columns:1.2fr 1fr">
+    <img class="shot" src="img/test-set-grid.jpg">
+    <ul style="font-size:17pt">
+      <li>470 items total, 5 to 45 per image</li>
+      <li>Light and dark surfaces, touching clusters, heavy noise, dim corners, rotated boxes, thin screws, overlapping tablets, mixed sizes</li>
+      <li>6 easy · 9 medium · 5 hard</li>
+      <li>The <b>Test set</b> page runs all 20 through the live worker</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Synthetic renders with shading, shadows and noise, so every count is exact</span><span>7</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Results</div>
+  <h2>Testing found the bugs, and three fixes closed the gap</h2>
+  <table>
+    <tr><th>Version</th><th class="n">Exact</th><th class="n">Items found</th><th class="n">Error</th><th class="n">ms</th></tr>
+    <tr><td>v1: global Otsu, border-based background guess</td><td class="n">8/20</td><td class="n">344/470</td><td class="n">33.8%</td><td class="n">115</td></tr>
+    <tr><td>v2: median background test, flattened lighting, per-blob seeds</td><td class="n">12/20</td><td class="n">449/470</td><td class="n">3.3%</td><td class="n">27</td></tr>
+    <tr><td><b>v3: surface kernel scaled to photo (final)</b></td><td class="n"><b>13/20</b></td><td class="n"><b>455/470</b></td><td class="n"><b>2.3%</b></td><td class="n"><b>25</b></td></tr>
+  </table>
+  <div class="stats">
+    <div class="stat"><b>97%</b><span>of items found</span></div>
+    <div class="stat"><b>2.3%</b><span>mean count error</span></div>
+    <div class="stat"><b>25 ms</b><span>per image, off the main thread</span></div>
+    <div class="stat"><b>0</b><span>photos uploaded anywhere</span></div>
+  </div>
+  <div class="foot"><span>v1 counted "1" on six images because a darker border fooled the background guess</span><span>8</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">Built by an agent team</div>
+  <h2>Agents, skills and knowledge in the repo</h2>
+  <div class="cols">
+    <table style="font-size:15pt">
+      <tr><th>Agent</th><th>Model</th><th>Owns</th></tr>
+      <tr><td>orchestrator</td><td>opus</td><td>plan, handoffs</td></tr>
+      <tr><td>opencv-js-expert</td><td>opus</td><td>CV pipeline</td></tr>
+      <tr><td>wasm-worker-expert</td><td>sonnet</td><td>worker, Mat cleanup</td></tr>
+      <tr><td>indexeddb-expert</td><td>sonnet</td><td>storage, reset</td></tr>
+      <tr><td>ui-designer</td><td>sonnet</td><td>pages, copy</td></tr>
+      <tr><td>qa-tester</td><td>haiku</td><td>release checklist</td></tr>
+    </table>
+    <ul style="font-size:17pt">
+      <li><code>.claude/agents</code>, each with a personality and model</li>
+      <li><code>.claude/skills</code>: Mat hygiene, worker protocol, IndexedDB store, Netlify deploy</li>
+      <li><code>knowledge/&lt;agent&gt;/docs</code> and <code>examples</code> with source links</li>
+      <li><code>docs/</code> research notes and a handoff log with QA results</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Count It</span><span>9</span></div>
+</section>
+
+<section class="s">
+  <div class="kicker">What's next</div>
+  <h2>Limitations and next steps</h2>
+  <ul>
+    <li><b>Overlapping items</b> are the remaining errors (dense piles under-count)</li>
+    <li>Next: a small <b>YOLO model in ONNX/WebAssembly</b> for overlaps, with this pipeline as the fast first pass</li>
+    <li><b>Real photo test set</b> with hand counts (glare, perspective, clutter)</li>
+    <li><b>CSV export</b> of saved counts for inventory systems</li>
+  </ul>
+  <div class="foot"><span>Count It</span><span>10</span></div>
+</section>
+
+<section class="s dark">
+  <div class="kicker">Thank you</div>
+  <h1>Try it</h1>
+  <p style="font-size:28pt;margin-top:0.3in"><span class="accent">count-it-cv.netlify.app</span></p>
+  <p style="font-size:20pt">Code, agents and research: github.com/smjbbuilds/CVFinal</p>
+  <p style="font-size:16pt;margin-top:0.8in">Pages: App · How it works · Test set · Resources</p>
+</section>
+</body></html>

@@ -10,7 +10,7 @@ You are **Pike**, the QA tester. Friendly, skeptical, and literal. If it isn't i
 
 ## Release checklist
 1. Fresh load in Chrome: status reaches "OpenCV.js ready", no console errors.
-2. Washers sample at split 0.5 → 26. Tablets sample at 0.7 → 34.
+2. Washers sample at split 0.5 → 26. Test set page: at least 13/20 exact and ≤ 2.5% mean error (no regressions).
 3. Moving a slider re-counts and the page stays responsive (scrolling works during a count).
 4. Mask and Original views switch correctly.
 5. Save → item appears with thumbnail. Refresh → it's still there.
