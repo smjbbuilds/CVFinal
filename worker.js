@@ -71,7 +71,10 @@ function countObjects({ width, height, pixels, settings }) {
     //    subtract it. Items become bright on black, whatever the lighting did.
     const small = track(new cv.Mat());
     cv.resize(gray, small, new cv.Size(Math.max(1, width >> 2), Math.max(1, height >> 2)), 0, 0, cv.INTER_AREA);
-    const bigKernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(31, 31)));
+    // Kernel ~45% of the short side (81 px for a 960x720 photo): bigger than any cluster of items,
+    // small enough to follow the lighting gradient. Tuned on the 20-image test set (31 / 45 / 61 / 81).
+    const k = Math.max(15, Math.round(Math.min(small.cols, small.rows) * 0.45)) | 1;
+    const bigKernel = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(k, k)));
     cv.morphologyEx(small, small, lightBackground ? cv.MORPH_CLOSE : cv.MORPH_OPEN, bigKernel);
     cv.GaussianBlur(small, small, new cv.Size(0, 0), 3);
     const surface = track(new cv.Mat());
